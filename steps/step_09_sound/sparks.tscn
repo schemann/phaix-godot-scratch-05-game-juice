@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[sub_resource type="Curve" id="Curve_size"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.6, 0.8), -0.6, -0.6, 0, 0, Vector2(1, 0), -2.5, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_size"]
+curve = SubResource("Curve_size")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_sparks"]
+direction = Vector3(0, 0.45, -1)
+spread = 38.0
+initial_velocity_min = 4.0
+initial_velocity_max = 11.0
+particle_flag_align_y = true
+gravity = Vector3(0, -16, 0)
+damping_min = 2.0
+damping_max = 5.0
+scale_min = 0.5
+scale_max = 1.3
+scale_curve = SubResource("CurveTexture_size")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sparks"]
+shading_mode = 0
+albedo_color = Color(4, 1.5, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_spark"]
+material = SubResource("StandardMaterial3D_sparks")
+size = Vector3(0.05, 0.5, 0.05)
+
+[node name="Sparks" type="GPUParticles3D"]
+cast_shadow = 0
+emitting = false
+amount = 30
+lifetime = 0.55
+one_shot = true
+explosiveness = 1.0
+preprocess = 0.05
+fixed_fps = 60
+visibility_aabb = AABB(-6, -3, -8, 12, 8, 12)
+process_material = SubResource("ParticleProcessMaterial_sparks")
+draw_pass_1 = SubResource("BoxMesh_spark")

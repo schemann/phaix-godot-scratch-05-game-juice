@@ -1,0 +1,75 @@
+extends Node
+## The juice: every effect of a hit is in this file. player.gd and enemy.gd never call it, so the fight runs the same without it.
+
+@export var juice_on := true
+@export_group("Effects")
+@export var hit_flash := true
+@export var knockback := true
+@export var reaction_and_death := true
+@export_group("Accessibility")
+@export_range(0.0, 1.0) var flash_strength := 1.0
+
+@onready var player: CharacterBody3D = $"../Player"
+
+
+func _ready() -> void:
+	player.hit.connect(on_hit)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("juice"):
+		juice_on = not juice_on
+
+
+func on_hit(enemy: CharacterBody3D) -> void:
+	if not juice_on:
+		return
+	var look: Node3D = enemy.get_node("Look")
+	if hit_flash:
+		flash(look)
+	if knockback:
+		push(enemy)
+	var last_hit: bool = enemy.health <= 0
+	if reaction_and_death:
+		if last_hit:
+			fall_over(look)
+		else:
+			lean_back(look)
+
+
+const HOLD := 0.03          ## Seconds before an effect fades: the first picture of a hit stays for two frames.
+const FLASH_TIME := 0.1
+
+func flash(look: Node3D) -> void:
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	white.albedo_color = Color(1.5, 1.5, 1.5, flash_strength)
+	look.get_node("Body").material_overlay = white
+	create_tween().tween_property(white, "albedo_color:a", 0.0, FLASH_TIME).set_delay(HOLD)
+
+
+const PUSH := 6.5
+
+func push(enemy: CharacterBody3D) -> void:
+	enemy.velocity = player.position.direction_to(enemy.position) * PUSH
+
+
+const LEAN := 0.6
+
+func lean_back(look: Node3D) -> void:
+	look.rotation.x = LEAN
+	var tween := look.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(look, "rotation:x", 0.0, 0.3).set_delay(HOLD)
+
+
+const FALL := Vector3(1.2, 0.5, 1.2)
+
+func fall_over(look: Node3D) -> void:
+	var away := player.position.direction_to(look.global_position)
+	look.reparent(self)
+	var tween := look.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(look, "position", look.position + (away + Vector3.UP) * FALL, 0.3)
+	tween.tween_property(look, "rotation:x", PI / 2.0, 0.3)
+	tween.chain().tween_property(look, "scale", Vector3.ONE * 0.01, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(look.queue_free)
